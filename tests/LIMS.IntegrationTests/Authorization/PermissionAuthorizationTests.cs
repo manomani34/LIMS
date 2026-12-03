@@ -5,6 +5,7 @@ using LIMS.Application.Abstractions.Security;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.Extensions.Options;
+using Microsoft.AspNetCore.Authorization.Infrastructure;
 
 namespace LIMS.IntegrationTests.Authorization;
 

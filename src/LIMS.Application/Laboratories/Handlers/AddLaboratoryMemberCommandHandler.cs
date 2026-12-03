@@ -30,21 +30,27 @@ public sealed class AddLaboratoryMemberCommandHandler
         ArgumentNullException.ThrowIfNull(command);
 
         if (command.LaboratoryId == Guid.Empty)
-            throw new ArgumentException("Laboratory identifier is required.");
+            throw new ArgumentException(
+                "Laboratory identifier is required.");
 
-        var laboratory = await _laboratoryRepository.GetWithMembersAsync(
-            command.LaboratoryId,
-            cancellationToken);
+        var laboratory =
+            await _laboratoryRepository.GetWithMembersAsync(
+                command.LaboratoryId,
+                cancellationToken);
 
         if (laboratory is null)
-            throw new KeyNotFoundException("Laboratory was not found.");
+            throw new KeyNotFoundException(
+                "Laboratory was not found.");
 
-        laboratory.AddMember(
+        var member = laboratory.AddMember(
             command.UserId,
             command.Role,
             _dateTimeProvider.UtcNow);
 
-        await _unitOfWork.SaveChangesAsync(cancellationToken);
+        _laboratoryRepository.AddMember(member);
+
+        await _unitOfWork.SaveChangesAsync(
+            cancellationToken);
 
         return true;
     }

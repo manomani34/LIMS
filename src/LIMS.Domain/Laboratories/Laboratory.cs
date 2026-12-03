@@ -68,23 +68,23 @@ public sealed class Laboratory : AggregateRoot<Guid>
         UpdatedAt = updatedAt;
     }
 
-    public void AddMember(
-        string userId,
-        LaboratoryMemberRole role,
-        DateTimeOffset joinedAt)
+    public LaboratoryMember AddMember(
+    string userId,
+    LaboratoryMemberRole role,
+    DateTimeOffset joinedAt)
     {
         EnsureActive();
 
         if (string.IsNullOrWhiteSpace(userId))
-            throw new LaboratoryDomainException("User identifier is required.");
+            throw new LaboratoryDomainException(
+                "User identifier is required.");
 
         var normalizedUserId = userId.Trim();
 
-        if (_members.Any(x =>
-                string.Equals(
-                    x.UserId,
-                    normalizedUserId,
-                    StringComparison.OrdinalIgnoreCase)))
+        if (_members.Any(x => string.Equals(
+            x.UserId,
+            normalizedUserId,
+            StringComparison.OrdinalIgnoreCase)))
         {
             throw new LaboratoryDomainException(
                 "The user is already a member of this laboratory.");
@@ -98,14 +98,15 @@ public sealed class Laboratory : AggregateRoot<Guid>
 
         _members.Add(member);
 
-        AddDomainEvent(
-            new LaboratoryMemberAddedDomainEvent(
-                Id,
-                member.UserId,
-                member.Role,
-                joinedAt));
+        AddDomainEvent(new LaboratoryMemberAddedDomainEvent(
+            Id,
+            member.UserId,
+            member.Role,
+            joinedAt));
 
         UpdatedAt = joinedAt;
+
+        return member;
     }
 
     public void ChangeMemberRole(

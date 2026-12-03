@@ -1,3 +1,4 @@
+
 using System.Text.Json;
 using LIMS.Api.Exceptions;
 using LIMS.Application.Abstractions.Validation;
@@ -41,6 +42,10 @@ public sealed class ExceptionHandlingMiddleware
                 context,
                 exception);
         }
+        catch (UnauthorizedAccessException exception)
+        {
+            await HandleUnauthorizedAccessAsync(context, exception);
+        }
         catch (ValidationException exception)
         {
             await HandleValidationExceptionAsync(context, exception);
@@ -48,6 +53,32 @@ public sealed class ExceptionHandlingMiddleware
         catch (DomainException exception)
         {
             await HandleDomainExceptionAsync(context, exception);
+        }
+        catch (KeyNotFoundException exception)
+        {
+            if (context.Response.HasStarted)
+                return;
+
+            _logger.LogWarning(
+                exception,
+                "Requested resource was not found. TraceId: {TraceId}, Path: {Path}",
+                context.TraceIdentifier,
+                context.Request.Path);
+
+            context.Response.Clear();
+            context.Response.StatusCode = StatusCodes.Status404NotFound;
+            context.Response.ContentType = "application/json";
+
+            var response = new ErrorResponse(
+                Code: "RESOURCE_NOT_FOUND",
+                Message: "The requested resource was not found.",
+                TraceId: context.TraceIdentifier);
+
+            await JsonSerializer.SerializeAsync(
+                context.Response.Body,
+                response,
+                JsonOptions,
+                context.RequestAborted);
         }
         catch (Exception exception)
         {
@@ -81,6 +112,35 @@ public sealed class ExceptionHandlingMiddleware
         var response = new ErrorResponse(
             Code: "AUTHENTICATED_USER_ID_UNAVAILABLE",
             Message: "The authenticated user ID is unavailable.",
+            TraceId: context.TraceIdentifier);
+
+        await JsonSerializer.SerializeAsync(
+            context.Response.Body,
+            response,
+            JsonOptions,
+            context.RequestAborted);
+    }
+
+    private async Task HandleUnauthorizedAccessAsync(
+        HttpContext context,
+        UnauthorizedAccessException exception)
+    {
+        if (context.Response.HasStarted)
+            return;
+
+        _logger.LogWarning(
+            exception,
+            "Access denied. TraceId: {TraceId}, Path: {Path}",
+            context.TraceIdentifier,
+            context.Request.Path);
+
+        context.Response.Clear();
+        context.Response.StatusCode = StatusCodes.Status403Forbidden;
+        context.Response.ContentType = "application/json";
+
+        var response = new ErrorResponse(
+            Code: "FORBIDDEN",
+            Message: "You are not authorized to perform this operation.",
             TraceId: context.TraceIdentifier);
 
         await JsonSerializer.SerializeAsync(

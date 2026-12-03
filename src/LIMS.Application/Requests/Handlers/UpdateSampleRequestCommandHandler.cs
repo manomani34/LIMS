@@ -1,3 +1,4 @@
+
 using LIMS.Application.Abstractions.Messaging;
 using LIMS.Application.Abstractions.Persistence;
 using LIMS.Application.Abstractions.Time;
@@ -35,6 +36,7 @@ public sealed class UpdateSampleRequestCommandHandler
             return false;
 
         request.UpdateInformation(
+            command.UpdatedByUserId,
             command.Title,
             command.Description,
             command.SampleName,
@@ -45,6 +47,7 @@ public sealed class UpdateSampleRequestCommandHandler
             _dateTimeProvider.UtcNow.UtcDateTime);
 
         _repository.Update(request);
+
         await _unitOfWork.SaveChangesAsync(cancellationToken);
 
         return true;

@@ -48,7 +48,6 @@ public sealed class AddProtocolStepCommandHandler
             command.Notes,
             _dateTimeProvider.UtcNow);
 
-        _repository.Update(protocol);
         await _unitOfWork.SaveChangesAsync(cancellationToken);
 
         return stepId;

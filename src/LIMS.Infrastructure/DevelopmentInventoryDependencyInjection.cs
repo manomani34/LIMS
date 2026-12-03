@@ -1,6 +1,4 @@
-using LIMS.Application.Abstractions.Persistence;
 using LIMS.Application.Inventory.Repositories;
-using LIMS.Application.Laboratories.Interfaces;
 using LIMS.Infrastructure.Persistence.InMemory;
 using Microsoft.Extensions.DependencyInjection;
 
@@ -16,14 +14,6 @@ public static class DevelopmentInventoryDependencyInjection
         services.AddScoped<
             IInventoryItemRepository,
             InMemoryInventoryItemRepository>();
-
-        services.AddScoped<
-            ILaboratoryRepository,
-            InMemoryLaboratoryRepository>();
-
-        services.AddScoped<
-            IUnitOfWork,
-            InMemoryUnitOfWork>();
 
         return services;
     }

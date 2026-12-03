@@ -1,3 +1,4 @@
+
 using LIMS.Domain.Protocols;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
@@ -12,6 +13,9 @@ public sealed class ProtocolStepConfiguration
         builder.ToTable("ProtocolSteps");
 
         builder.HasKey(x => x.Id);
+
+        builder.Property(x => x.Id)
+            .ValueGeneratedNever();
 
         builder.Property(x => x.Sequence)
             .IsRequired();

@@ -47,6 +47,27 @@ public sealed class LaboratoriesController : ControllerBase
             new ResourceIdResponse(id));
     }
 
+
+    [Authorize(Policy = "Permission:Laboratory.Laboratories.ViewAll")]
+    [HttpGet]
+    [ProducesResponseType(
+        typeof(IReadOnlyCollection<LaboratoryResponse>),
+        StatusCodes.Status200OK)]
+    public async Task<IActionResult> GetAll(
+        CancellationToken cancellationToken)
+    {
+        var results = await _dispatcher.QueryAsync<
+            GetAllLaboratoriesQuery,
+            IReadOnlyCollection<LaboratoryDto>>(
+            new GetAllLaboratoriesQuery(),
+            cancellationToken);
+
+        return Ok(results
+            .Select(laboratory => laboratory.ToResponse())
+            .ToArray());
+    }
+
+
     [Authorize(Policy = "Permission:Laboratory.Laboratories.View")]
     [HttpGet("{laboratoryId:guid}")]
     [ProducesResponseType(typeof(LaboratoryDetailsResponse), StatusCodes.Status200OK)]
@@ -163,6 +184,29 @@ public sealed class LaboratoriesController : ControllerBase
             RemoveLaboratoryMemberCommand,
             bool>(
             new RemoveLaboratoryMemberCommand(laboratoryId, userId),
+            cancellationToken);
+
+        return updated ? NoContent() : NotFound();
+    }
+
+    [Authorize(Policy = "Permission:Laboratory.Laboratories.ManageMembers")]
+    [HttpPatch("{laboratoryId:guid}/members/{userId}/role")]
+    [ProducesResponseType(StatusCodes.Status204NoContent)]
+    [ProducesResponseType(typeof(ErrorResponse), StatusCodes.Status404NotFound)]
+    [ProducesResponseType(typeof(ValidationErrorResponse), StatusCodes.Status400BadRequest)]
+    public async Task<IActionResult> ChangeMemberRole(
+    Guid laboratoryId,
+    string userId,
+    [FromBody] ChangeLaboratoryMemberRoleRequest request,
+    CancellationToken cancellationToken)
+    {
+        var updated = await _dispatcher.SendAsync<
+            ChangeLaboratoryMemberRoleCommand,
+            bool>(
+            new ChangeLaboratoryMemberRoleCommand(
+                laboratoryId,
+                userId,
+                request.Role.ToDomain()),
             cancellationToken);
 
         return updated ? NoContent() : NotFound();

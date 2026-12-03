@@ -1,7 +1,9 @@
 
 using LIMS.Application.Abstractions.Messaging;
 using LIMS.Application.Abstractions.Validation;
+using LIMS.Application.Approvals.Services;
 using LIMS.Application.Behaviors;
+using LIMS.Application.Files.Services;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 
@@ -14,6 +16,8 @@ public static class DependencyInjection
     {
         services.AddScoped<IDispatcher, Dispatcher>();
         services.AddScoped<IValidationService, ValidationService>();
+        services.AddScoped<FileReadAccess>();
+        services.AddScoped<ApprovalSubjectAccess>();
 
         RegisterHandlersAndValidators(services);
 

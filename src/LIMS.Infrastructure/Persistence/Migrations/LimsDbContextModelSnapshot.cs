@@ -1059,7 +1059,6 @@ namespace LIMS.Infrastructure.Persistence.Migrations
             modelBuilder.Entity("LIMS.Domain.Results.ResultEntry", b =>
                 {
                     b.Property<Guid>("Id")
-                        .ValueGeneratedOnAdd()
                         .HasColumnType("uniqueidentifier");
 
                     b.Property<string>("Method")
@@ -1091,7 +1090,6 @@ namespace LIMS.Infrastructure.Persistence.Migrations
                         .HasColumnType("nvarchar(100)");
 
                     b.Property<string>("Value")
-                        .IsRequired()
                         .HasMaxLength(4000)
                         .HasColumnType("nvarchar(4000)");
 

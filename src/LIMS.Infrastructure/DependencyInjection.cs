@@ -4,7 +4,9 @@ using LIMS.Application.Abstractions.Messaging;
 using LIMS.Application.Abstractions.Persistence;
 using LIMS.Application.Abstractions.Security;
 using LIMS.Application.Abstractions.Time;
+using LIMS.Application.Abstractions.Storage;
 
+using LIMS.Application.Approvals.Abstractions;
 using LIMS.Application.Experiments.Abstractions;
 using LIMS.Application.Files.Repositories;
 using LIMS.Application.Instruments.Repositories;
@@ -14,21 +16,20 @@ using LIMS.Application.Protocols.Abstractions;
 using LIMS.Application.Requests.Repositories;
 using LIMS.Application.Results.Repositories;
 using LIMS.Application.Samples.Interfaces;
+using LIMS.Application.Workflows.Abstractions;
 
 using LIMS.Infrastructure.Identity.Authorization;
 using LIMS.Infrastructure.Identity.Users;
 using LIMS.Infrastructure.Messaging;
 using LIMS.Infrastructure.Persistence;
 using LIMS.Infrastructure.Persistence.Repositories;
+using LIMS.Infrastructure.Storage;
 using LIMS.Infrastructure.Time;
 
 using Microsoft.AspNetCore.Http;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
-
-using LIMS.Application.Abstractions.Storage;
-using LIMS.Infrastructure.Storage;
 
 namespace LIMS.Infrastructure;
 
@@ -81,5 +82,9 @@ public static class DependencyInjection
 
         services.AddScoped<IFileAssetRepository, FileAssetRepository>();
         services.AddScoped<IFileReferenceRepository, FileReferenceRepository>();
+
+        services.AddScoped<IApprovalRepository, ApprovalRepository>();
+        services.AddScoped<IWorkflowDefinitionRepository, WorkflowDefinitionRepository>();
+        services.AddScoped<IWorkflowInstanceRepository, WorkflowInstanceRepository>();
     }
 }

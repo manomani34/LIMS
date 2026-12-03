@@ -158,6 +158,7 @@ public sealed class SampleRequestsController : ControllerBase
         return Ok(results.Select(x => x.ToResponse()).ToArray());
     }
 
+
     [HttpPut("{requestId:guid}")]
     [Authorize(Policy = "Permission:Laboratory.SampleRequests.Edit")]
     [ProducesResponseType(StatusCodes.Status204NoContent)]
@@ -170,6 +171,7 @@ public sealed class SampleRequestsController : ControllerBase
     {
         var command = new UpdateSampleRequestCommand(
             requestId,
+            RequireCurrentUserId(),
             request.Title,
             request.Description,
             request.SampleName,
@@ -184,6 +186,7 @@ public sealed class SampleRequestsController : ControllerBase
 
         return updated ? NoContent() : NotFound();
     }
+
 
     [HttpPost("{requestId:guid}/submit")]
     [Authorize(Policy = "Permission:Laboratory.SampleRequests.Submit")]

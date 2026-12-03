@@ -16,6 +16,19 @@ public static class AuthorizationConfiguration
                         JwtBearerDefaults.AuthenticationScheme)
                     .RequireAuthenticatedUser()
                     .Build();
+
+            options.AddPolicy("WorkflowManager", policy =>
+            {
+                policy.AddAuthenticationSchemes(
+                    JwtBearerDefaults.AuthenticationScheme);
+
+                policy.RequireAuthenticatedUser();
+                policy.RequireRole("Admin");
+
+                policy.AddRequirements(
+                    new PermissionRequirement(
+                        "Laboratory.Workflows.Manage"));
+            });
         });
 
         services.AddSingleton<

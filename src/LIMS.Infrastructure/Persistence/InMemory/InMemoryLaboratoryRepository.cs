@@ -1,5 +1,7 @@
+
 using LIMS.Application.Laboratories.Interfaces;
 using LIMS.Domain.Laboratories;
+using LIMS.Domain.Laboratories.Entities;
 
 namespace LIMS.Infrastructure.Persistence.InMemory;
 
@@ -11,6 +13,18 @@ public sealed class InMemoryLaboratoryRepository
     public InMemoryLaboratoryRepository(InMemoryLimsStore store)
     {
         _store = store;
+    }
+
+    public void AddMember(LaboratoryMember member)
+    {
+        ArgumentNullException.ThrowIfNull(member);
+
+        var laboratory = _store.GetLaboratory(member.LaboratoryId);
+
+        if (laboratory is null)
+            throw new KeyNotFoundException("Laboratory was not found.");
+
+        // Member is already added to the laboratory aggregate.
     }
 
     public Task<Laboratory?> GetByIdAsync(
@@ -75,6 +89,20 @@ public sealed class InMemoryLaboratoryRepository
                     member.UserId,
                     userId,
                     StringComparison.OrdinalIgnoreCase)))
+            .OrderBy(x => x.Name)
+            .ToArray();
+
+        return Task.FromResult(laboratories);
+    }
+
+    public Task<IReadOnlyCollection<Laboratory>> GetAllAsync(
+        CancellationToken cancellationToken = default)
+    {
+        cancellationToken.ThrowIfCancellationRequested();
+
+        IReadOnlyCollection<Laboratory> laboratories = _store
+            .GetLaboratories()
+            .OrderBy(x => x.Name)
             .ToArray();
 
         return Task.FromResult(laboratories);

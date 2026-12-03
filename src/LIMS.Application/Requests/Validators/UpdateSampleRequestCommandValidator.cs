@@ -1,3 +1,4 @@
+
 using LIMS.Application.Abstractions.Validation;
 using LIMS.Application.Requests.Commands;
 
@@ -10,6 +11,10 @@ public sealed class UpdateSampleRequestCommandValidator
     {
         RuleFor(x => x.RequestId)
             .Must(x => x != Guid.Empty);
+
+        RuleFor(x => x.UpdatedByUserId)
+            .NotEmpty()
+            .MaximumLength(150);
 
         RuleFor(x => x.Title)
             .NotEmpty()

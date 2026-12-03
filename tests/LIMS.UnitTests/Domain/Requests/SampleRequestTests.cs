@@ -105,6 +105,7 @@ public sealed class SampleRequestTests
         var updatedAt = CreatedAt.AddHours(1);
 
         request.UpdateInformation(
+            "requester-001",
             "Updated title",
             "Updated description",
             "Updated sample",
@@ -117,7 +118,9 @@ public sealed class SampleRequestTests
         Assert.Equal("Updated title", request.Title);
         Assert.Equal("Updated description", request.Description);
         Assert.Equal("Updated sample", request.SampleName);
+        Assert.Equal("Updated sample description", request.SampleDescription);
         Assert.Equal(SampleType.Liquid, request.RequestedSampleType);
+        Assert.Equal("Updated source", request.SampleSource);
         Assert.Equal(SampleRequestPriority.High, request.Priority);
         Assert.Equal(updatedAt, request.UpdatedAt);
     }
@@ -284,6 +287,52 @@ public sealed class SampleRequestTests
                 CreatedAt.AddMinutes(4)));
     }
 
+
+    [Fact]
+    public void UpdateInformation_ShouldAllowCreatorToUpdateDraft()
+    {
+        var request = CreateRequest();
+        var updatedAt = CreatedAt.AddMinutes(2);
+
+        request.UpdateInformation(
+            "requester-001",
+            "Updated title",
+            "Updated description",
+            "Updated sample",
+            "Updated sample description",
+            SampleType.Solid,
+            "Updated source",
+            SampleRequestPriority.Normal,
+            updatedAt);
+
+        Assert.Equal("Updated title", request.Title);
+        Assert.Equal("Updated description", request.Description);
+        Assert.Equal("Updated sample", request.SampleName);
+        Assert.Equal("Updated sample description", request.SampleDescription);
+        Assert.Equal(SampleType.Solid, request.RequestedSampleType);
+        Assert.Equal("Updated source", request.SampleSource);
+        Assert.Equal(SampleRequestPriority.Normal, request.Priority);
+        Assert.Equal(updatedAt, request.UpdatedAt);
+    }
+
+    [Fact]
+    public void UpdateInformation_ShouldRejectDifferentUser()
+    {
+        var request = CreateRequest();
+
+        Assert.Throws<SampleRequestDomainException>(() =>
+            request.UpdateInformation(
+                "another-user",
+                "Updated title",
+                null,
+                "Sample",
+                null,
+                SampleType.Solid,
+                null,
+                SampleRequestPriority.Normal,
+                CreatedAt.AddMinutes(2)));
+    }
+
     [Fact]
     public void UpdateInformation_ShouldRejectNonDraftRequest()
     {
@@ -291,6 +340,7 @@ public sealed class SampleRequestTests
 
         Assert.Throws<SampleRequestDomainException>(() =>
             request.UpdateInformation(
+                "requester-001",
                 "Updated title",
                 null,
                 "Sample",
@@ -300,6 +350,7 @@ public sealed class SampleRequestTests
                 SampleRequestPriority.Normal,
                 CreatedAt.AddMinutes(3)));
     }
+
 
     private static SampleRequest CreateSubmittedRequest()
     {

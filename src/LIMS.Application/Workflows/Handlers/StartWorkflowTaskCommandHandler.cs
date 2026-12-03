@@ -1,0 +1,93 @@
+
+using LIMS.Application.Abstractions.Identity;
+using LIMS.Application.Abstractions.Messaging;
+using LIMS.Application.Abstractions.Persistence;
+using LIMS.Application.Abstractions.Time;
+using LIMS.Application.Workflows.Abstractions;
+using LIMS.Application.Workflows.Commands;
+
+namespace LIMS.Application.Workflows.Handlers;
+
+public sealed class StartWorkflowTaskCommandHandler
+    : ICommandHandler<StartWorkflowTaskCommand, bool>
+{
+    private readonly IWorkflowInstanceRepository _instanceRepository;
+    private readonly ICurrentUser _currentUser;
+    private readonly IUnitOfWork _unitOfWork;
+    private readonly IDateTimeProvider _dateTimeProvider;
+
+    public StartWorkflowTaskCommandHandler(
+        IWorkflowInstanceRepository instanceRepository,
+        ICurrentUser currentUser,
+        IUnitOfWork unitOfWork,
+        IDateTimeProvider dateTimeProvider)
+    {
+        _instanceRepository = instanceRepository;
+        _currentUser = currentUser;
+        _unitOfWork = unitOfWork;
+        _dateTimeProvider = dateTimeProvider;
+    }
+
+    public async Task<bool> HandleAsync(
+        StartWorkflowTaskCommand command,
+        CancellationToken cancellationToken = default)
+    {
+        if (!_currentUser.IsAuthenticated ||
+            string.IsNullOrWhiteSpace(_currentUser.UserId))
+        {
+            throw new UnauthorizedAccessException(
+                "Authentication is required.");
+        }
+
+        if (command.WorkflowInstanceId == Guid.Empty)
+        {
+            throw new ArgumentException(
+                "Workflow instance ID is required.",
+                nameof(command.WorkflowInstanceId));
+        }
+
+        if (command.TaskId == Guid.Empty)
+        {
+            throw new ArgumentException(
+                "Workflow task ID is required.",
+                nameof(command.TaskId));
+        }
+
+        var instance = await _instanceRepository.GetWithDetailsAsync(
+            command.WorkflowInstanceId,
+            cancellationToken);
+
+        if (instance is null)
+        {
+            throw new KeyNotFoundException(
+                "Workflow instance was not found.");
+        }
+
+        var task = instance.Tasks.FirstOrDefault(
+            x => x.Id == command.TaskId);
+
+        if (task is null)
+        {
+            throw new KeyNotFoundException(
+                "Workflow task was not found.");
+        }
+
+        if (!string.IsNullOrWhiteSpace(task.RequiredRole) &&
+            !_currentUser.Roles.Contains(
+                task.RequiredRole,
+                StringComparer.OrdinalIgnoreCase))
+        {
+            throw new UnauthorizedAccessException(
+                "You do not have the required role to execute this workflow task.");
+        }
+
+        instance.StartTask(
+            command.TaskId,
+            _currentUser.UserId,
+            _dateTimeProvider.UtcNow.UtcDateTime);
+
+        await _unitOfWork.SaveChangesAsync(cancellationToken);
+
+        return true;
+    }
+}

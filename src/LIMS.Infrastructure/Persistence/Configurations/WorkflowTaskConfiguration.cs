@@ -1,5 +1,3 @@
-
-using LIMS.Domain.Workflows;
 using LIMS.Domain.Workflows.Entities;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
@@ -20,17 +18,23 @@ public sealed class WorkflowTaskConfiguration
 
         builder.Property(x => x.Code)
             .IsRequired()
-            .HasMaxLength(100);
+            .HasMaxLength(50);
 
         builder.Property(x => x.Name)
             .IsRequired()
-            .HasMaxLength(250);
+            .HasMaxLength(150);
 
         builder.Property(x => x.Type)
             .IsRequired();
 
         builder.Property(x => x.IsRequired)
             .IsRequired();
+
+        builder.Property(x => x.AllowReassignment)
+            .IsRequired();
+
+        builder.Property(x => x.RequiredRole)
+            .HasMaxLength(100);
 
         builder.Property(x => x.Status)
             .IsRequired();
@@ -45,7 +49,7 @@ public sealed class WorkflowTaskConfiguration
             .HasMaxLength(2000);
 
         builder.Property(x => x.CompletionComments)
-            .HasMaxLength(4000);
+            .HasMaxLength(2000);
 
         builder.Property(x => x.CreatedAt)
             .IsRequired();

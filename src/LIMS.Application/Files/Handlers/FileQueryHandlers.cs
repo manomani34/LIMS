@@ -3,6 +3,7 @@ using LIMS.Application.Files.DTOs;
 using LIMS.Application.Files.Mapping;
 using LIMS.Application.Files.Queries;
 using LIMS.Application.Files.Repositories;
+using LIMS.Application.Files.Services;
 using LIMS.Domain.Files.Enums;
 
 namespace LIMS.Application.Files.Handlers;
@@ -11,10 +12,14 @@ public sealed class GetFileByIdQueryHandler
     : IQueryHandler<GetFileByIdQuery, FileAssetDto?>
 {
     private readonly IFileAssetRepository _repository;
+    private readonly FileReadAccess _fileReadAccess;
 
-    public GetFileByIdQueryHandler(IFileAssetRepository repository)
+    public GetFileByIdQueryHandler(
+        IFileAssetRepository repository,
+        FileReadAccess fileReadAccess)
     {
         _repository = repository;
+        _fileReadAccess = fileReadAccess;
     }
 
     public async Task<FileAssetDto?> HandleAsync(
@@ -25,7 +30,17 @@ public sealed class GetFileByIdQueryHandler
             query.FileId,
             cancellationToken);
 
-        return file?.ToDto();
+        if (file is null || file.Status == FileStatus.Deleted)
+            return null;
+
+        var canView = await _fileReadAccess.CanViewFileAsync(
+            file.Id,
+            cancellationToken);
+
+        if (!canView)
+            return null;
+
+        return file.ToDto();
     }
 }
 
@@ -36,19 +51,31 @@ public sealed class GetFilesByReferenceQueryHandler
 {
     private readonly IFileReferenceRepository _referenceRepository;
     private readonly IFileAssetRepository _fileRepository;
+    private readonly FileReadAccess _fileReadAccess;
 
     public GetFilesByReferenceQueryHandler(
         IFileReferenceRepository referenceRepository,
-        IFileAssetRepository fileRepository)
+        IFileAssetRepository fileRepository,
+        FileReadAccess fileReadAccess)
     {
         _referenceRepository = referenceRepository;
         _fileRepository = fileRepository;
+        _fileReadAccess = fileReadAccess;
     }
 
     public async Task<IReadOnlyCollection<FileAssetDto>> HandleAsync(
         GetFilesByReferenceQuery query,
         CancellationToken cancellationToken = default)
     {
+        var canViewReference =
+            await _fileReadAccess.CanViewReferenceAsync(
+                query.ReferenceType,
+                query.ReferenceId,
+                cancellationToken);
+
+        if (!canViewReference)
+            return Array.Empty<FileAssetDto>();
+
         var references = await _referenceRepository.GetByReferenceAsync(
             query.ReferenceType,
             query.ReferenceId,
@@ -76,21 +103,54 @@ public sealed class GetFileReferencesQueryHandler
         IReadOnlyCollection<FileReferenceDto>>
 {
     private readonly IFileReferenceRepository _repository;
+    private readonly IFileAssetRepository _fileRepository;
+    private readonly FileReadAccess _fileReadAccess;
 
     public GetFileReferencesQueryHandler(
-        IFileReferenceRepository repository)
+        IFileReferenceRepository repository,
+        IFileAssetRepository fileRepository,
+        FileReadAccess fileReadAccess)
     {
         _repository = repository;
+        _fileRepository = fileRepository;
+        _fileReadAccess = fileReadAccess;
     }
 
     public async Task<IReadOnlyCollection<FileReferenceDto>> HandleAsync(
         GetFileReferencesQuery query,
         CancellationToken cancellationToken = default)
     {
+        var file = await _fileRepository.GetByIdAsync(
+            query.FileId,
+            cancellationToken);
+
+        if (file is null || file.Status == FileStatus.Deleted)
+            return Array.Empty<FileReferenceDto>();
+
+        var canViewFile = await _fileReadAccess.CanViewFileAsync(
+            file.Id,
+            cancellationToken);
+
+        if (!canViewFile)
+            return Array.Empty<FileReferenceDto>();
+
         var references = await _repository.GetByFileIdAsync(
             query.FileId,
             cancellationToken);
 
-        return references.Select(x => x.ToDto()).ToArray();
+        var result = new List<FileReferenceDto>();
+
+        foreach (var reference in references)
+        {
+            var canView = await _fileReadAccess.CanViewReferenceAsync(
+                reference.ReferenceType,
+                reference.ReferenceId,
+                cancellationToken);
+
+            if (canView)
+                result.Add(reference.ToDto());
+        }
+
+        return result;
     }
 }

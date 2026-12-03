@@ -75,7 +75,7 @@ public sealed class SampleRequestRepository
         CancellationToken cancellationToken = default)
     {
         return await DbSet
-            .Where(x => x.Status == SampleRequestStatus.UnderReview)
+            .Where(x => x.Status == SampleRequestStatus.Submitted)
             .OrderBy(x => x.CreatedAt)
             .ToListAsync(cancellationToken);
     }

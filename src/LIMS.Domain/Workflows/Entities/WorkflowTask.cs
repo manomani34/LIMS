@@ -20,6 +20,10 @@ public sealed class WorkflowTask : Entity<Guid>
 
     public bool IsRequired { get; private set; }
 
+    public bool AllowReassignment { get; private set; }
+
+    public string? RequiredRole { get; private set; }
+
     public WorkflowTaskStatus Status { get; private set; }
 
     public string? AssignedToUserId { get; private set; }
@@ -52,21 +56,27 @@ public sealed class WorkflowTask : Entity<Guid>
         string name,
         WorkflowStepType type,
         bool isRequired,
+        bool allowReassignment,
+        string? requiredRole,
         DateTime createdAt,
         DateTime? dueAt)
         : base(Guid.NewGuid())
     {
         if (workflowInstanceId == Guid.Empty)
-            throw new WorkflowDomainException("Workflow instance ID is required.");
+            throw new WorkflowDomainException(
+                "Workflow instance ID is required.");
 
         if (workflowStepDefinitionId == Guid.Empty)
-            throw new WorkflowDomainException("Workflow step definition ID is required.");
+            throw new WorkflowDomainException(
+                "Workflow step definition ID is required.");
 
         if (sequence <= 0)
-            throw new WorkflowDomainException("Task sequence must be greater than zero.");
+            throw new WorkflowDomainException(
+                "Task sequence must be greater than zero.");
 
         if (!Enum.IsDefined(type))
-            throw new WorkflowDomainException("Workflow task type is invalid.");
+            throw new WorkflowDomainException(
+                "Workflow task type is invalid.");
 
         WorkflowInstanceId = workflowInstanceId;
         WorkflowStepDefinitionId = workflowStepDefinitionId;
@@ -75,6 +85,8 @@ public sealed class WorkflowTask : Entity<Guid>
         Name = NormalizeRequired(name, nameof(name), 150);
         Type = type;
         IsRequired = isRequired;
+        AllowReassignment = allowReassignment;
+        RequiredRole = NormalizeOptional(requiredRole, 100);
         Status = WorkflowTaskStatus.Pending;
         CreatedAt = createdAt;
         DueAt = dueAt;
@@ -84,6 +96,13 @@ public sealed class WorkflowTask : Entity<Guid>
         string assignedToUserId,
         DateTime assignedAt)
     {
+        if (Status == WorkflowTaskStatus.Assigned &&
+            !AllowReassignment)
+        {
+            throw new WorkflowDomainException(
+                "Reassignment is not allowed for this workflow task.");
+        }
+
         if (Status is not WorkflowTaskStatus.Pending
             and not WorkflowTaskStatus.Assigned)
         {
@@ -152,7 +171,11 @@ public sealed class WorkflowTask : Entity<Guid>
                 "Only assigned or in-progress tasks can be rejected.");
         }
 
-        RejectionReason = NormalizeRequired(reason, nameof(reason), 2000);
+        RejectionReason = NormalizeRequired(
+            reason,
+            nameof(reason),
+            2000);
+
         CompletedByUserId = NormalizeRequired(
             userId,
             nameof(userId),
@@ -195,7 +218,10 @@ public sealed class WorkflowTask : Entity<Guid>
 
     private void EnsureAssignedUser(string userId)
     {
-        var normalized = NormalizeRequired(userId, nameof(userId), 150);
+        var normalized = NormalizeRequired(
+            userId,
+            nameof(userId),
+            150);
 
         if (!string.Equals(
                 AssignedToUserId,
@@ -215,7 +241,8 @@ public sealed class WorkflowTask : Entity<Guid>
         var normalized = value?.Trim();
 
         if (string.IsNullOrWhiteSpace(normalized))
-            throw new WorkflowDomainException($"{fieldName} is required.");
+            throw new WorkflowDomainException(
+                $"{fieldName} is required.");
 
         if (normalized.Length > maxLength)
             throw new WorkflowDomainException(
@@ -224,7 +251,9 @@ public sealed class WorkflowTask : Entity<Guid>
         return normalized;
     }
 
-    private static string? NormalizeOptional(string? value, int maxLength)
+    private static string? NormalizeOptional(
+        string? value,
+        int maxLength)
     {
         var normalized = value?.Trim();
 

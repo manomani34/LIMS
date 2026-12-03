@@ -14,6 +14,9 @@ public sealed class ResultEntryConfiguration
 
         builder.HasKey(x => x.Id);
 
+        builder.Property(x => x.Id)
+    .ValueGeneratedNever();
+
         builder.Property(x => x.ParameterName)
             .IsRequired()
             .HasMaxLength(250);
@@ -21,9 +24,15 @@ public sealed class ResultEntryConfiguration
         builder.Property(x => x.ValueType)
             .IsRequired();
 
+        builder.Property(x => x.NumericValue)
+    .HasPrecision(28, 10);
+
+        builder.Property(x => x.Uncertainty)
+            .HasPrecision(28, 10);
+
         builder.Property(x => x.Value)
-            .IsRequired()
-            .HasMaxLength(2000);
+            .IsRequired(false)
+            .HasMaxLength(4000);
 
         builder.Property(x => x.Unit)
             .HasMaxLength(100);
@@ -37,3 +46,5 @@ public sealed class ResultEntryConfiguration
         builder.HasIndex(x => x.ResultId);
     }
 }
+
+

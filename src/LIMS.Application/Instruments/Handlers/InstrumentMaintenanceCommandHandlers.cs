@@ -1,4 +1,5 @@
-﻿using LIMS.Application.Abstractions.Messaging;
+
+using LIMS.Application.Abstractions.Messaging;
 using LIMS.Application.Abstractions.Persistence;
 using LIMS.Application.Abstractions.Time;
 using LIMS.Application.Instruments.Repositories;
@@ -27,7 +28,9 @@ public sealed class ScheduleInstrumentMaintenanceCommandHandler
         Commands.ScheduleInstrumentMaintenanceCommand command,
         CancellationToken cancellationToken = default)
     {
-        var instrument = await _repository.GetWithDetailsAsync(command.InstrumentId, cancellationToken)
+        var instrument = await _repository.GetWithDetailsAsync(
+            command.InstrumentId,
+            cancellationToken)
             ?? throw new InstrumentDomainException("Instrument was not found.");
 
         instrument.ScheduleMaintenance(
@@ -39,7 +42,6 @@ public sealed class ScheduleInstrumentMaintenanceCommandHandler
 
         var maintenanceId = instrument.MaintenanceRecords.Last().Id;
 
-        _repository.Update(instrument);
         await _unitOfWork.SaveChangesAsync(cancellationToken);
 
         return maintenanceId;
@@ -67,8 +69,12 @@ public sealed class CompleteInstrumentMaintenanceCommandHandler
         Commands.CompleteInstrumentMaintenanceCommand command,
         CancellationToken cancellationToken = default)
     {
-        var instrument = await _repository.GetWithDetailsAsync(command.InstrumentId, cancellationToken);
-        if (instrument is null) return false;
+        var instrument = await _repository.GetWithDetailsAsync(
+            command.InstrumentId,
+            cancellationToken);
+
+        if (instrument is null)
+            return false;
 
         instrument.CompleteMaintenance(
             command.MaintenanceId,
@@ -76,9 +82,8 @@ public sealed class CompleteInstrumentMaintenanceCommandHandler
             command.CompletionNotes,
             _dateTimeProvider.UtcNow);
 
-        _repository.Update(instrument);
         await _unitOfWork.SaveChangesAsync(cancellationToken);
+
         return true;
     }
 }
-

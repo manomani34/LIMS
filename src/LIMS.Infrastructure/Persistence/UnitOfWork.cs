@@ -1,8 +1,10 @@
+
 using System.Reflection;
 using LIMS.Application.Abstractions.Messaging;
 using LIMS.Application.Abstractions.Persistence;
 using LIMS.Domain.Common;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Logging;
 
 namespace LIMS.Infrastructure.Persistence;
 
@@ -10,6 +12,7 @@ public sealed class UnitOfWork : IUnitOfWork
 {
     private readonly LimsDbContext _context;
     private readonly IEventPublisher _eventPublisher;
+    private readonly ILogger<UnitOfWork> _logger;
 
     private static readonly MethodInfo PublishMethod =
         typeof(UnitOfWork).GetMethod(
@@ -18,10 +21,12 @@ public sealed class UnitOfWork : IUnitOfWork
 
     public UnitOfWork(
         LimsDbContext context,
-        IEventPublisher eventPublisher)
+        IEventPublisher eventPublisher,
+        ILogger<UnitOfWork> logger)
     {
         _context = context;
         _eventPublisher = eventPublisher;
+        _logger = logger;
     }
 
     public async Task<int> SaveChangesAsync(
@@ -38,22 +43,57 @@ public sealed class UnitOfWork : IUnitOfWork
             .SelectMany(aggregate => aggregate.DomainEvents)
             .ToList();
 
-        var affectedRows = await _context.SaveChangesAsync(
-            cancellationToken);
+        _context.ChangeTracker.DetectChanges();
 
-        foreach (var domainEvent in domainEvents)
+        foreach (var entry in _context.ChangeTracker.Entries())
         {
-            await PublishDomainEventAsync(
-                domainEvent,
+            _logger.LogWarning(
+                "EF TRACKING DIAGNOSTIC | Entity: {EntityType} | State: {State} | Keys: {Keys}",
+                entry.Metadata.ClrType.Name,
+                entry.State,
+                string.Join(
+                    ", ",
+                    entry.Properties
+                        .Where(p => p.Metadata.IsPrimaryKey())
+                        .Select(p => $"{p.Metadata.Name}={p.CurrentValue}")));
+        }
+
+        try
+        {
+            var affectedRows = await _context.SaveChangesAsync(
                 cancellationToken);
-        }
 
-        foreach (var aggregate in aggregates)
+            foreach (var domainEvent in domainEvents)
+            {
+                await PublishDomainEventAsync(
+                    domainEvent,
+                    cancellationToken);
+            }
+
+            foreach (var aggregate in aggregates)
+            {
+                aggregate.ClearDomainEvents();
+            }
+
+            return affectedRows;
+        }
+        catch (DbUpdateConcurrencyException exception)
         {
-            aggregate.ClearDomainEvents();
-        }
+            foreach (var entry in exception.Entries)
+            {
+                _logger.LogError(
+                    "EF CONCURRENCY DIAGNOSTIC | Entity: {EntityType} | State: {State} | Keys: {Keys}",
+                    entry.Metadata.ClrType.Name,
+                    entry.State,
+                    string.Join(
+                        ", ",
+                        entry.Properties
+                            .Where(p => p.Metadata.IsPrimaryKey())
+                            .Select(p => $"{p.Metadata.Name}={p.CurrentValue}")));
+            }
 
-        return affectedRows;
+            throw;
+        }
     }
 
     private Task PublishDomainEventAsync(

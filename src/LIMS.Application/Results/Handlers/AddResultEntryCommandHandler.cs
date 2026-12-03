@@ -1,4 +1,5 @@
-﻿using LIMS.Application.Results.Repositories;
+
+using LIMS.Application.Results.Repositories;
 using LIMS.Application.Results.Commands;
 using LIMS.Application.Abstractions.Time;
 using LIMS.Application.Abstractions.Messaging;
@@ -32,9 +33,10 @@ public sealed class AddResultEntryCommandHandler
             cancellationToken);
 
         if (result is null)
-            throw new InvalidOperationException("Analysis result was not found.");
+            throw new KeyNotFoundException(
+                "Analysis result was not found.");
 
-        result.AddEntry(
+        var entryId = result.AddEntry(
             command.ParameterName,
             command.ValueType,
             command.Value,
@@ -45,12 +47,10 @@ public sealed class AddResultEntryCommandHandler
             command.Notes,
             _dateTimeProvider.UtcNow);
 
-        var entryId = result.Entries.Last().Id;
-
-        _repository.Update(result);
+        // The aggregate is already tracked by EF Core.
+        // No explicit Update call is required.
         await _unitOfWork.SaveChangesAsync(cancellationToken);
 
         return entryId;
     }
 }
-

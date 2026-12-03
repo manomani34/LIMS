@@ -14,6 +14,11 @@ public sealed class InstrumentMaintenanceConfiguration
 
         builder.HasKey(x => x.Id);
 
+        // The domain generates the Guid; EF must not treat a
+        // preassigned key as an existing entity when added to a tracked graph.
+        builder.Property(x => x.Id)
+            .ValueGeneratedNever();
+
         builder.Property(x => x.Type)
             .IsRequired();
 

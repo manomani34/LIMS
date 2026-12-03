@@ -137,7 +137,9 @@ public sealed class SampleRequest : AggregateRoot<Guid>
         return request;
     }
 
+
     public void UpdateInformation(
+        string updatedByUserId,
         string title,
         string? description,
         string sampleName,
@@ -148,6 +150,20 @@ public sealed class SampleRequest : AggregateRoot<Guid>
         DateTime updatedAt)
     {
         EnsureDraft();
+
+        var userId = NormalizeRequired(
+            updatedByUserId,
+            nameof(updatedByUserId),
+            150);
+
+        if (!string.Equals(
+                userId,
+                RequestedByUserId,
+                StringComparison.Ordinal))
+        {
+            throw new SampleRequestDomainException(
+                "Only the request creator can update this request.");
+        }
 
         Title = NormalizeRequired(title, nameof(title), 200);
         Description = NormalizeOptional(description, 4000);
@@ -165,6 +181,7 @@ public sealed class SampleRequest : AggregateRoot<Guid>
         Priority = priority;
         UpdatedAt = updatedAt;
     }
+
 
     public void Submit(
         string submittedByUserId,

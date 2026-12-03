@@ -1,9 +1,11 @@
+
 using LIMS.Application.Abstractions.Messaging;
 using LIMS.Application.Abstractions.Persistence;
 using LIMS.Application.Abstractions.Time;
 using LIMS.Application.Laboratories.Commands;
 using LIMS.Application.Laboratories.Interfaces;
 using LIMS.Domain.Laboratories;
+using LIMS.Domain.Laboratories.Exceptions;
 
 namespace LIMS.Application.Laboratories.Handlers;
 
@@ -33,13 +35,14 @@ public sealed class CreateLaboratoryCommandHandler
         var normalizedCode = command.Code?.Trim().ToUpperInvariant();
 
         if (string.IsNullOrWhiteSpace(normalizedCode))
-            throw new ArgumentException("Laboratory code is required.");
+            throw new LaboratoryDomainException(
+                "Laboratory code is required.");
 
         if (await _laboratoryRepository.ExistsByCodeAsync(
                 normalizedCode,
                 cancellationToken))
         {
-            throw new InvalidOperationException(
+            throw new LaboratoryDomainException(
                 $"A laboratory with code '{normalizedCode}' already exists.");
         }
 

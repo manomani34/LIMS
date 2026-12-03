@@ -1,5 +1,3 @@
-
-using LIMS.Domain.Workflows;
 using LIMS.Domain.Workflows.Entities;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
@@ -20,14 +18,14 @@ public sealed class WorkflowStepDefinitionConfiguration
 
         builder.Property(x => x.Code)
             .IsRequired()
-            .HasMaxLength(100);
+            .HasMaxLength(50);
 
         builder.Property(x => x.Name)
             .IsRequired()
-            .HasMaxLength(250);
+            .HasMaxLength(150);
 
         builder.Property(x => x.Description)
-            .HasMaxLength(2000);
+            .HasMaxLength(1000);
 
         builder.Property(x => x.Type)
             .IsRequired();

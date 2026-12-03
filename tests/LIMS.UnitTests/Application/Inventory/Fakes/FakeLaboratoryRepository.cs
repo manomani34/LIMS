@@ -2,6 +2,7 @@
 using LIMS.Application.Abstractions.Persistence;
 using LIMS.Application.Laboratories.Interfaces;
 using LIMS.Domain.Laboratories;
+using LIMS.Domain.Laboratories.Entities;
 
 namespace LIMS.UnitTests.Application.Inventory.Fakes;
 
@@ -18,6 +19,16 @@ public sealed class FakeLaboratoryRepository : ILaboratoryRepository
     public void Seed(params Laboratory[] laboratories)
     {
         _laboratories.AddRange(laboratories);
+    }
+
+    public Task<IReadOnlyCollection<Laboratory>> GetAllAsync(
+    CancellationToken cancellationToken = default)
+    {
+        IReadOnlyCollection<Laboratory> result = _laboratories
+            .OrderBy(x => x.Name)
+            .ToArray();
+
+        return Task.FromResult(result);
     }
 
     public Task<Laboratory?> GetByIdAsync(
@@ -72,6 +83,11 @@ public sealed class FakeLaboratoryRepository : ILaboratoryRepository
             .ToArray();
 
         return Task.FromResult(result);
+    }
+
+    public void AddMember(LaboratoryMember member)
+    {
+        ArgumentNullException.ThrowIfNull(member);
     }
 
     public Task AddAsync(
